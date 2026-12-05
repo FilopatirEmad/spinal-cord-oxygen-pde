@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Perfusion is not oxygen · Your MRI</title><link rel="stylesheet" href="mri.css"></head><body><div class="wrap">
+<section class="hero"><div>
+<span class="eyebrow">● Team Synapse · Cairo University</span>
+<h1>Blood flow looks normal.<br><em>Is the cord getting oxygen?</em></h1>
+<p>Upload a cervical MRI, choose a level on the spinal cord, set a blood-flow pattern, and solve tissue oxygen on your own cross-section with a verified reaction–diffusion model.</p>
+<div class="pills"><span class="pill">T2w MRI → cord section</span><span class="pill">PDE oxygen solver</span><span class="pill">Hypoxic-fraction range</span></div></div>
+<div class="art"><svg viewBox="0 0 360 440" role="img" aria-label="Cervical spine with spinal cord and a cross-section showing oxygen map">
+<defs><linearGradient id="cg" x1="0" x2="1"><stop offset="0" stop-color="#38e1c6"/><stop offset="1" stop-color="#6aa7ff"/></linearGradient>
+<radialGradient id="o2" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#8b1d6a"/><stop offset=".35" stop-color="#e5533d"/><stop offset=".7" stop-color="#f7c873"/><stop offset="1" stop-color="#fcf6dc"/></radialGradient></defs>
+<g transform="translate(20,10)"><g fill="#ffffff10" stroke="#ffffff30">
+<rect x="40" y="8" width="64" height="34" rx="14" transform="rotate(-6 72 25)"/><rect x="36" y="52" width="68" height="36" rx="14" transform="rotate(-3 70 70)"/><rect x="34" y="98" width="70" height="38" rx="14"/><rect x="34" y="146" width="72" height="38" rx="14" transform="rotate(2 70 165)"/><rect x="36" y="194" width="74" height="40" rx="14" transform="rotate(4 73 214)"/><rect x="40" y="244" width="76" height="40" rx="14" transform="rotate(6 78 264)"/><rect x="46" y="294" width="78" height="42" rx="14" transform="rotate(7 85 315)"/></g>
+<path d="M118 0 C 124 80, 120 160, 128 230 S 150 330, 158 350" fill="none" stroke="url(#cg)" stroke-width="15" stroke-linecap="round" opacity=".95"/>
+<path d="M118 0 C 124 80, 120 160, 128 230 S 150 330, 158 350" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="2 9" opacity=".6"/>
+<g transform="translate(205,150)"><line x1="-72" y1="-14" x2="-22" y2="-20" stroke="#38e1c680" stroke-dasharray="3 4"/>
+<ellipse cx="38" cy="0" rx="82" ry="60" fill="url(#o2)" stroke="#fff" stroke-opacity=".5"/><ellipse cx="38" cy="0" rx="82" ry="60" fill="none" stroke="#38e1c6" stroke-width="2" stroke-dasharray="5 4" opacity=".0"/>
+<path d="M38 -6 C 8 -36, -6 -20, 6 4 C 14 20, 28 14, 38 8 C 48 14, 62 20, 70 4 C 82 -20, 68 -36, 38 -6Z" fill="#00000030"/>
+<circle cx="14" cy="-4" r="13" fill="none" stroke="#38e1c6" stroke-width="2"/><text x="38" y="94" fill="#8fa0c4" font-size="11" text-anchor="middle">cord cross-section · PO₂</text></g></g></svg></div></section>
+<nav class="stepper"><a href="#s1" id="st1"><b>1</b>Upload</a><a href="#s2" id="st2"><b>2</b>Choose level</a><a href="#s3" id="st3"><b>3</b>Blood flow</a><a href="#s4" id="st4"><b>4</b>Result</a></nav>
+
+<section class="card" id="s1"><h2><i>1</i>Upload your scan</h2><p class="sub">NIfTI files (.nii or .nii.gz). Only the T2w volume is required.</p>
+<div class="tiles">
+<div class="tile" id="t-t2w"><span class="tag req">Required</span><h4>T2-weighted MRI</h4><small>Sagittal cervical volume. Gives the cord shape and size.</small><input type="file" id="f-t2w" accept=".nii,.gz"></div>
+<div class="tile" id="t-mask"><span class="tag">Optional</span><h4>Cord mask</h4><small>Segmentation of the cord (e.g. from SCT). Without it, you click along the cord and the outline is estimated.</small><input type="file" id="f-mask" accept=".nii,.gz"></div>
+<div class="tile" id="t-perf"><span class="tag">Optional</span><h4>Perfusion map</h4><small>IVIM f / D*, ASL… Must share the T2w scanner space.</small><input type="file" id="f-perf" accept=".nii,.gz"></div></div>
+<p class="msg" id="m-up">No file yet.</p></section>
+
+<section class="card" id="s2"><h2><i>2</i>Choose the level on the cord</h2><p class="sub">The section is cut perpendicular to the cord centerline, so the shape is not distorted by neck angle.</p><div class="grid2">
+<div><div class="maphead"><h3>Sagittal view</h3><span>cyan line = centerline · red dot = chosen level</span></div><canvas class="c" id="cv-sag"></canvas><p class="msg" id="m-sag">Upload a T2w volume.</p></div>
+<div><div class="maphead"><h3>Cross-section</h3><span>red outline = detected cord</span></div><canvas class="c" id="cv-ax"></canvas><p class="msg" id="m-ax"></p></div></div>
+<div class="row"><label>Position along cord<input type="range" id="in-pos" min="0" max="100" value="50"><output id="o-pos"></output></label>
+<label>Grid<select id="in-h"><option value="0.2">0.2 mm (fast)</option><option value="0.1" selected>0.1 mm</option><option value="0.05">0.05 mm (slow)</option></select></label>
+<label>Region-growing tolerance (no mask)<input type="range" id="in-tol" min="0.05" max="0.45" step="0.01" value="0.18"></label>
+<button class="btn primary" id="b-ext" type="button">Extract cross-section</button></div></section>
+
+<section class="card" id="s3"><h2><i>3</i>Set the blood-flow pattern</h2><p class="sub">Every pattern is rescaled to the same cord-wide mean, so the average flow never changes. Only where the blood goes changes.</p>
+<div class="row" id="src" style="margin-top:0"></div><p class="msg" id="m-src">Paint: drag on the perfusion map (step 4) to reduce flow locally.</p>
+<div class="row"><label>Brush radius<input type="range" id="in-brush" min="0.5" max="3" step="0.1" value="1.2"></label>
+<label>Flow reduction<input type="range" id="in-depth" min="10" max="95" value="60"></label>
+<label>Cord-wide mean perfusion<input type="range" id="in-mean" min="50" max="120" value="100"><output id="o-mean"></output></label>
+<label>Hypoxia threshold (mmHg)<select id="in-pc"><option>5</option><option selected>10</option><option>15</option><option>20</option></select></label>
+<label>Parameter uncertainty<select id="in-unc"><option value="">Paper ranges (wide)</option><option value="0.25">±25% around baseline</option><option value="0.1">±10% around baseline</option></select></label>
+<button class="btn" id="b-undo" type="button">Undo</button><button class="btn" id="b-clear" type="button">Clear</button></div></section>
+
+<section class="card" id="s4"><h2><i>4</i>Result <span class="badge b-ok" id="r-badge" hidden></span></h2><p class="sub">Left: the blood flow you chose. Right: the oxygen the tissue actually gets.</p>
+<div class="grid2">
+<figure><div class="maphead"><h3>Blood flow</h3><span>drag here to paint a deficit</span></div><canvas class="c" id="cv-q" style="cursor:crosshair"></canvas>
+<div class="legend"><canvas id="lg-q" width="256" height="1"></canvas><div class="tk"><span>0 (none)</span><span>0.5</span><span>1 (average)</span><span>1.4</span></div>
+<ul><li><s style="background:rgb(68,1,84)"></s><span><b>Dark purple:</b> flow almost gone (under ~30% of the cord average)</span></li>
+<li><s style="background:rgb(33,145,140)"></s><span><b>Blue-teal:</b> reduced flow (about 50–70% of average)</span></li>
+<li><s style="background:rgb(94,201,98)"></s><span><b>Green:</b> close to the cord average (q ≈ 1)</span></li>
+<li><s style="background:rgb(253,231,37)"></s><span><b>Yellow:</b> above average flow</span></li>
+<li><s style="background:#020409"></s><span><b>Black:</b> outside the cord</span></li></ul></div></figure>
+<figure><div class="maphead"><h3>Tissue oxygen (PO₂)</h3><span>mmHg · 0 to 30</span></div><canvas class="c" id="cv-p"></canvas>
+<div class="legend"><canvas id="lg-p" width="256" height="1"></canvas><div class="tk"><span>0</span><span>10</span><span>20</span><span>30 mmHg</span></div>
+<ul><li><s style="background:rgb(20,10,40)"></s><span><b>Black / dark purple (under ~5):</b> severe hypoxia</span></li>
+<li><s style="background:rgb(190,60,85)"></s><span><b>Magenta-red (around 10):</b> the hypoxia threshold zone</span></li>
+<li><s style="background:rgb(245,150,85)"></s><span><b>Orange (15–20):</b> low but not hypoxic</span></li>
+<li><s style="background:rgb(252,248,220)"></s><span><b>Cream (25+):</b> well oxygenated, the resting level is about 26</span></li>
+<li><s style="background:transparent;border:2px solid #4ff"></s><span><b>Cyan line:</b> boundary where PO₂ equals your threshold. Tissue inside it is hypoxic.</span></li></ul></div></figure></div>
+
+<div class="kpis"><div class="kpi"><h3>Mean PO₂</h3><div class="num" id="r-mean">–</div><p>Average over the whole section. It barely moves even when a region is starved.</p></div>
+<div class="kpi"><h3 id="r-ht">Tissue below 10 mmHg</h3><div class="num" id="r-h">–</div><p>Share of the cross-section under the threshold. The key number.</p></div>
+<div class="kpi"><h3>Lowest PO₂</h3><div class="num" id="r-min">–</div><p>The worst point in the section.</p></div></div>
+
+<h3 style="margin:0 0 8px">How uncertain is that hypoxic share?</h3>
+<div class="rangebox"><div class="rtrack" id="rng"></div><div class="rticks"><span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100% hypoxic tissue</span></div></div>
+<p class="msg" id="m-rng"></p>
+<div class="row"><button class="btn" id="b-csv" type="button">⬇ CSV</button><button class="btn" id="b-png" type="button">⬇ PO₂ image</button></div></section>
+<p class="foot">Research and teaching tool. Not for clinical use. Tissue constants are brain and rodent proxies and the perfusion patterns are synthetic or user-drawn, so results illustrate a mechanism, not a patient-specific prediction.</p>
+</div><script src="mri.js"></script></body></html>
