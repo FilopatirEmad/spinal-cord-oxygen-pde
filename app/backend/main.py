@@ -1,5 +1,9 @@
 import base64, time
 from pathlib import Path
+import base64, time, os, uuid
+from pathlib import Path
+from urllib.parse import quote
+from supabase import create_client
 import numpy as np
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
