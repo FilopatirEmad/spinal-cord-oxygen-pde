@@ -12,6 +12,9 @@ Local web app for the Team Synapse paper (steady-state reaction-diffusion model 
 Upload T2w (+ optional cord mask, + optional perfusion map) -> centerline -> pick a level -> perfusion source
 (paint / paper cases B-E / uploaded map) -> PDE -> PO2 map + plausible range of the hypoxic fraction.
 
+## Install on mobile
+When hosted over HTTPS, the web interface can be installed from a supported browser. On Android/Chrome, use the **Install app** button when it appears; on iPhone/iPad, use **Share -> Add to Home Screen** in Safari. The installed app still needs an internet connection and the running API server to upload scans and calculate results; it does not work offline.
+
 - `nii.py` reads .nii/.nii.gz itself (no nibabel). `volume.py` builds the centerline and the perpendicular cross-section.
 - No mask: click 2+ points along the cord on the sagittal view; the section is found by seeded region growing (approximate, check the red outline). A mask (e.g. from SCT) is more reliable.
 - The perfusion map must be in the same scanner space as the T2w; it is resampled onto the plane and rescaled to mean 1 in the cord.

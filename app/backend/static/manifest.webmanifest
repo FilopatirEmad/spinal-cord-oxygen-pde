@@ -1,0 +1,24 @@
+{
+  "name": "Perfusion is not oxygen · Spinal Cord Simulator",
+  "short_name": "Cord Oxygen",
+  "description": "Research tool for exploring spinal cord oxygen transport.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#070b14",
+  "theme_color": "#070b14",
+  "icons": [
+    {
+      "src": "/icons/app-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/app-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
