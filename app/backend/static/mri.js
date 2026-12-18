@@ -128,6 +128,25 @@ function legend(id, fn, mx) { const c = $(id), g = c.getContext("2d"), im = g.cr
 legend("lg-q", (v) => viridis(v / 1.4), 1.4); legend("lg-p", (v) => heat(v / 30), 30);
 buildSrc(); $("o-mean").textContent = " 100% of baseline"; $("o-pos").textContent = " 50 mm";
 
+let installPrompt;
+const installButton = $("install-app");
+window.addEventListener("beforeinstallprompt", (event) => {
+  event.preventDefault();
+  installPrompt = event;
+  installButton.hidden = false;
+});
+installButton.addEventListener("click", async () => {
+  if (!installPrompt) return;
+  await installPrompt.prompt();
+  await installPrompt.userChoice;
+  installPrompt = null;
+  installButton.hidden = true;
+});
+window.addEventListener("appinstalled", () => {
+  installPrompt = null;
+  installButton.hidden = true;
+});
+
 function save(name, blob) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }
 $("b-csv").onclick = () => { if (!st.res) return; const s = st.sec, [ny, nx] = s.shape; const rows = ["u_mm,v_mm,q,po2_mmHg"];
   for (let r = 0; r < ny; r++) for (let c = 0; c < nx; c++) if (s.mask[r * nx + c] > 0.5) rows.push([(s.u0 + c * s.h).toFixed(3), (s.v0 + r * s.h).toFixed(3), st.res.q[r * nx + c].toFixed(4), st.res.p[r * nx + c].toFixed(3)].join(","));
