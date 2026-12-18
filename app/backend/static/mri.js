@@ -28,18 +28,90 @@ function outline(cv, mask, ny, nx, col, level, p) {
   }
 }
 // ---- upload
-for (const [id, kind] of [["f-t2w", "t2w"], ["f-mask", "mask"], ["f-perf", "perf"]]) {
+
+// ---- upload (direct upload to Supabase Storage)
+for (const [id, kind] of [
+  ["f-t2w", "t2w"],
+  ["f-mask", "mask"],
+  ["f-perf", "perf"]
+]) {
   $(id).addEventListener("change", async (e) => {
-    const f = e.target.files[0]; if (!f) return; say("m-up", `Reading ${f.name}…`);
+    const f = e.target.files[0];
+    if (!f) return;
+
+    say("m-up", `Preparing ${f.name}…`);
+
     try {
-      const r = await fetch(`/api/vol?kind=${kind}&name=${encodeURIComponent(f.name)}&session=${st.sess}`, { method: "POST", body: f });
-      const j = await r.json(); if (!r.ok) throw new Error(j.detail);
-      st.sess = j.session; st.has = j.has; if (kind === "t2w") st.sec = null;
-      $("t-" + kind).classList.add("ok"); $("st1").classList.add("done"); say("m-up", `${kind}: ${j.shape.join("×")} voxels, ${j.voxel_mm.join(" × ")} mm. Loaded: ${j.has.join(", ")}.`);
-      buildSrc(); if (kind !== "perf" && st.has.includes("t2w")) loadSag();
-    } catch (err) { say("m-up", err.message, true); }
+      // 1. Ask backend for a signed Supabase upload URL
+      const upload = await api("/api/upload-url", {
+        kind: kind,
+        name: f.name
+      });
+
+      if (!upload.url || !upload.path) {
+        throw new Error("Invalid upload URL response from server.");
+      }
+
+      // 2. Upload file directly to Supabase (bypasses Vercel body limit)
+      say("m-up", `Uploading ${f.name} to storage…`);
+
+      const sent = await fetch(upload.url, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/octet-stream"
+        },
+        body: f
+      });
+
+      if (!sent.ok) {
+        const message = await sent.text();
+        throw new Error(
+          `Supabase upload failed (${sent.status}): ${message}`
+        );
+      }
+
+      // 3. Ask backend to download and process the uploaded NIfTI
+      say("m-up", "Processing NIfTI volume…");
+
+      const j = await api("/api/vol-storage", {
+        kind: kind,
+        path: upload.path,
+        name: f.name,
+        session: st.sess
+      });
+
+      // 4. Update application state
+      st.sess = j.session;
+      st.has = j.has;
+
+      if (kind === "t2w") {
+        st.sec = null;
+        st.sag = null;
+        st.res = null;
+      }
+
+      $("t-" + kind).classList.add("ok");
+      $("st1").classList.add("done");
+
+      say(
+        "m-up",
+        `${kind}: ${j.shape.join("×")} voxels, ` +
+        `${j.voxel_mm.join(" × ")} mm. Loaded: ${j.has.join(", ")}.`
+      );
+
+      buildSrc();
+
+      if (kind !== "perf" && st.has.includes("t2w")) {
+        await loadSag();
+      }
+
+    } catch (err) {
+      console.error("MRI upload error:", err);
+      say("m-up", err.message || "Upload failed.", true);
+    }
   });
 }
+
 // ---- sagittal
 async function loadSag() {
   try {
