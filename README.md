@@ -1,3 +1,9 @@
+---
+title: Spinal Cord Oxygen PDE
+emoji: 🧠
+sdk: docker
+app_port: 7860
+---
 # Spinal cord oxygen PDE (Team Synapse, Cairo University)
 
 Code for the paper *Assessing the Sufficiency of Perfusion Measurements for Estimating Spinal Cord Tissue Hypoxia: A PDE-Based Oxygen Transport Model*.
