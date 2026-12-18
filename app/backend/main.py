@@ -1,5 +1,7 @@
-import base64, time
+import base64, time, os, uuid
 from pathlib import Path
+from urllib.parse import quote
+from supabase import create_client
 import numpy as np
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -108,5 +110,77 @@ def solve_custom(req: CustomReq):
 
 @app.get("/api/health")
 def health(): return {"ok": True}
+class UploadUrlReq(BaseModel):
+    kind: str
+    name: str = ""
 
+class StorageVolReq(BaseModel):
+    kind: str
+    path: str
+    name: str = ""
+    session: str = ""
+
+def get_storage():
+    url = os.getenv("SUPABASE_URL")
+    key = os.getenv("SUPABASE_SECRET_KEY")
+    if not url or not key:
+        raise HTTPException(500, "Supabase environment variables missing")
+    return create_client(url, key), url.rstrip("/")
+
+@app.post("/api/upload-url")
+def upload_url(req: UploadUrlReq):
+    if req.kind not in ("t2w", "mask", "perf"):
+        raise HTTPException(400, "Invalid file kind")
+
+    client, url = get_storage()
+    filename = Path(req.name).name or "volume.nii"
+    path = f"uploads/{req.kind}/{uuid.uuid4().hex}_{filename}"
+
+    try:
+        signed = client.storage.from_("mri-files").create_signed_upload_url(path)
+        token = signed["token"]
+    except Exception as e:
+        raise HTTPException(502, f"Could not create upload URL: {e}")
+
+    signed_url = (
+        f"{url}/storage/v1/object/upload/sign/"
+        f"mri-files/{quote(path, safe='/')}?token={quote(token)}"
+    )
+    return {"path": path, "url": signed_url}
+
+@app.post("/api/vol-storage")
+def upload_volume_from_storage(req: StorageVolReq):
+    if req.kind not in ("t2w", "mask", "perf"):
+        raise HTTPException(400, "Invalid file kind")
+
+    if not req.path.startswith(f"uploads/{req.kind}/"):
+        raise HTTPException(400, "Invalid storage path")
+
+    client, _ = get_storage()
+
+    try:
+        body = client.storage.from_("mri-files").download(req.path)
+        vol, A = nii.read(body)
+    except Exception as e:
+        raise HTTPException(400, f"Could not read stored NIfTI file: {e}")
+
+    sid, s = volume.session(req.session or None)
+    s[req.kind] = (vol, A)
+
+    if req.kind == "mask":
+        s.pop("C", None)
+    if req.kind == "t2w":
+        s.pop("C", None)
+        s.pop("sec", None)
+
+    return dict(
+        session=sid,
+        kind=req.kind,
+        shape=vol.shape,
+        voxel_mm=[
+            round(float(np.linalg.norm(A[:3, i])), 3)
+            for i in range(3)
+        ],
+        has=[k for k in ("t2w", "mask", "perf") if k in s]
+    )
 app.mount("/", StaticFiles(directory=Path(__file__).parent/"static", html=True), name="static")
