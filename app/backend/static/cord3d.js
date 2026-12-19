@@ -37,7 +37,7 @@ if (host) {
   controls.dampingFactor = 0.06;
   controls.enablePan = false;
   controls.autoRotate = true;
-  controls.autoRotateSpeed = 1.25;
+  controls.autoRotateSpeed = 3;
   controls.minDistance = 1.7;
   controls.maxDistance = 9;
 
