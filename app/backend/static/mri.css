@@ -11,7 +11,40 @@ a{color:var(--ac2)}.wrap{max-width:1180px;margin:0 auto;padding:0 20px 60px}
 .hero h1 em{font-style:normal;background:linear-gradient(90deg,var(--ac),var(--ac2));-webkit-background-clip:text;background-clip:text;color:transparent}
 .hero p{color:var(--mu);font-size:1.05rem;line-height:1.6;max-width:56ch;margin:0 0 20px}
 .pills{display:flex;flex-wrap:wrap;gap:8px}.pill{font-size:.8rem;color:var(--mu);border:1px solid var(--line);padding:6px 12px;border-radius:99px;background:var(--card)}
-.art{position:relative}.art svg{width:100%;height:auto;filter:drop-shadow(0 20px 50px #38e1c618)}
+.art{position:relative;width:100%}
+
+#cord3d-viewer{
+  width:100%;
+  height:440px;
+  min-height:320px;
+  position:relative;
+  overflow:hidden;
+  border:1px solid var(--line);
+  border-radius:20px;
+  background:radial-gradient(ellipse at center,#14243b 0%,#070b14 72%);
+  box-shadow:0 20px 50px #38e1c618;
+}
+
+#cord3d-viewer canvas{
+  display:block;
+  width:100%;
+  height:100%;
+  cursor:grab;
+  touch-action:none;
+}
+
+#cord3d-viewer canvas:active{cursor:grabbing}
+
+.cord3d-status{
+  position:absolute;
+  inset:0;
+  display:grid;
+  place-items:center;
+  color:var(--mu);
+  font-size:.9rem;
+}
+
+.cord3d-status.error{color:var(--bad)}
 /* stepper */
 .stepper{display:flex;gap:8px;margin:6px 0 24px;overflow:auto}
 .stepper a{flex:1;min-width:140px;text-decoration:none;color:var(--mu);font-size:.85rem;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);display:flex;gap:10px;align-items:center}
